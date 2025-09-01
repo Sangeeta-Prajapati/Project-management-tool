@@ -1,0 +1,254 @@
+{% extends 'tasks/base.html' %}
+
+{% block title %}{{ project.name }} - Project Manager{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h3><i class="fas fa-tasks"></i> Project Manager</h3>
+        </div>
+        <div class="sidebar-content">
+            <a href="{% url 'dashboard' %}">
+                <i class="fas fa-home"></i> Dashboard
+            </a>
+            <a href="{% url 'create_project' %}" class="btn" style="width: 100%; margin: 15px 0;">
+                <i class="fas fa-plus"></i> New Project
+            </a>
+            
+            <h4 style="color: rgba(255,255,255,0.7); margin-bottom: 15px; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px;">Projects</h4>
+            
+            {% for proj in projects %}
+                <a href="{% url 'project_tasks' proj.id %}" 
+                   {% if proj.id == project.id %}class="active"{% endif %}>
+                    <i class="fas fa-folder"></i>
+                    {{ proj.name }}
+                </a>
+            {% endfor %}
+            
+            <hr style="border: 1px solid rgba(255,255,255,0.1); margin: 30px 0;">
+            <a href="{% url 'admin:logout' %}">
+                <i class="fas fa-sign-out-alt"></i>
+                Logout
+            </a>
+        </div>
+    </div>
+    
+    <div class="content">
+        <!-- <div class="content-header">
+            <div>
+                <h1><i class="fas fa-folder-open"></i> {{ project.name }}</h1>
+                <p style="color: #64748b; margin-top: 5px;">{{ project.description|default:"No description" }}</p>
+            </div>
+            <a href="{% url 'create_task' project.id %}" class="btn">
+                <i class="fas fa-plus"></i> Add Task
+            </a>
+        </div> -->
+        
+        <div class="content-header" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 20px;">
+    <div style="flex: 1;">
+        <h1><i class="fas fa-folder-open"></i> {{ project.name }}</h1>
+        <p style="color: #64748b; margin-top: 5px;">{{ project.description|default:"No description" }}</p>
+    </div>
+    <div style="flex-shrink: 0;">
+        <a href="{% url 'create_task' project.id %}" class="btn">
+            <i class="fas fa-plus"></i> Add Task
+        </a>
+    </div>
+</div>
+
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>Total Tasks</h3>
+                <div class="number">{{ tasks.count }}</div>
+            </div>
+            <div class="stat-card" style="border-left-color: #fbbf24;">
+                <h3>To Do</h3>
+                <div class="number">{{ todo_tasks.count }}</div>
+            </div>
+            <div class="stat-card" style="border-left-color: #3b82f6;">
+                <h3>In Progress</h3>
+                <div class="number">{{ in_progress_tasks.count }}</div>
+            </div>
+            <div class="stat-card" style="border-left-color: #10b981;">
+                <h3>Completed</h3>
+                <div class="number">{{ completed_tasks.count }}</div>
+            </div>
+        </div>
+      
+      <div class="task-board">
+    <!-- TO DO COLUMN -->
+    <div class="task-column todo">
+        <div class="column-header">
+            <h3><i class="fas fa-circle" style="color: #fbbf24;"></i> To Do</h3>
+            <span class="task-count">{{ todo_tasks.count }}</span>
+        </div>
+        <!-- Simple fixed-width progress bar -->
+        <!-- <div class="column-progress">
+            <div class="progress-bar" style="width: {% if todo_tasks.count > 0 %}75{% else %}0{% endif %}%;"></div>
+        </div> -->
+        
+        {% for task in todo_tasks %}
+            <!-- Your existing task card code -->
+            <div class="task-card">
+                <h4>{{ task.title }}</h4>
+                <p>{{ task.description|truncatewords:15 }}</p>
+                <div class="task-meta">
+                    <div class="assignee">
+                        <div class="assignee-avatar">{{ task.assigned_to.first_name.0|default:task.assigned_to.username.0 }}</div>
+                        {{ task.assigned_to.username }}
+                    </div>
+                    <span><i class="fas fa-calendar"></i> {{ task.created_at|date:"M d" }}</span>
+                </div>
+                
+                <div class="task-actions">
+                    <div style="display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px;">
+                        <form method="post" action="{% url 'update_task_status' project.id task.id %}" style="display: inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="status" value="in_progress">
+                            <button type="submit" class="btn-small btn-start">
+                                <i class="fas fa-play"></i> Start
+                            </button>
+                        </form>
+                        <form method="post" action="{% url 'update_task_status' project.id task.id %}" style="display: inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="status" value="completed">
+                            <button type="submit" class="btn-small btn-done">
+                                <i class="fas fa-check"></i> Done
+                            </button>
+                        </form>
+                    </div>
+                    <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+                        <a href="{% url 'edit_task' project.id task.id %}" class="btn-small btn-warning">
+                            <i class="fas fa-edit"></i> Edit
+                        </a>
+                        <a href="{% url 'delete_task' project.id task.id %}" class="btn-small btn-danger">
+                            <i class="fas fa-trash"></i> Delete
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div style="text-align: center; padding: 40px 20px; color: #94a3b8;">
+                <i class="fas fa-tasks" style="font-size: 2rem; margin-bottom: 10px; display: block;"></i>
+                <p>No tasks yet</p>
+            </div>
+        {% endfor %}
+    </div>
+    
+    <!-- IN PROGRESS COLUMN -->
+    <div class="task-column in-progress">
+        <div class="column-header">
+            <h3><i class="fas fa-spinner fa-spin" style="color: #3b82f6;"></i> In Progress</h3>
+            <span class="task-count">{{ in_progress_tasks.count }}</span>
+        </div>
+        <!-- <div class="column-progress">
+            <div class="progress-bar" style="width: {% if in_progress_tasks.count > 0 %}60{% else %}0{% endif %}%;"></div>
+        </div> -->
+        
+        {% for task in in_progress_tasks %}
+            <div class="task-card" style="border-left-color: #3b82f6;">
+                <h4>{{ task.title }}</h4>
+                <p>{{ task.description|truncatewords:15 }}</p>
+                <div class="task-meta">
+                    <div class="assignee">
+                        <div class="assignee-avatar">{{ task.assigned_to.first_name.0|default:task.assigned_to.username.0 }}</div>
+                        {{ task.assigned_to.username }}
+                    </div>
+                    <span><i class="fas fa-clock"></i> {{ task.created_at|date:"M d" }}</span>
+                </div>
+                
+                <div class="task-actions">
+                    <div style="display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px;">
+                        <form method="post" action="{% url 'update_task_status' project.id task.id %}" style="display: inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="status" value="todo">
+                            <button type="submit" class="btn-small btn-back">
+                                <i class="fas fa-arrow-left"></i> Back
+                            </button>
+                        </form>
+                        <form method="post" action="{% url 'update_task_status' project.id task.id %}" style="display: inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="status" value="completed">
+                            <button type="submit" class="btn-small btn-done">
+                                <i class="fas fa-check"></i> Done
+                            </button>
+                        </form>
+                    </div>
+                    <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+                        <a href="{% url 'edit_task' project.id task.id %}" class="btn-small btn-warning">
+                            <i class="fas fa-edit"></i> Edit
+                        </a>
+                        <a href="{% url 'delete_task' project.id task.id %}" class="btn-small btn-danger">
+                            <i class="fas fa-trash"></i> Delete
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div style="text-align: center; padding: 40px 20px; color: #94a3b8;">
+                <i class="fas fa-cogs" style="font-size: 2rem; margin-bottom: 10px; display: block;"></i>
+                <p>No active tasks</p>
+            </div>
+        {% endfor %}
+    </div>
+    
+    <!-- COMPLETED COLUMN -->
+    <div class="task-column completed">
+        <div class="column-header">
+            <h3><i class="fas fa-check-circle" style="color: #10b981;"></i> Completed</h3>
+            <span class="task-count">{{ completed_tasks.count }}</span>
+        </div>
+        <!-- <div class="column-progress">
+            <div class="progress-bar" style="width: {% if completed_tasks.count > 0 %}100{% else %}0{% endif %}%;"></div>
+        </div> -->
+        
+        {% for task in completed_tasks %}
+            <div class="task-card completed" style="border-left-color: #10b981;">
+                <h4>{{ task.title }}</h4>
+                <p>{{ task.description|truncatewords:15 }}</p>
+                <div class="task-meta">
+                    <div class="assignee">
+                        <div class="assignee-avatar">{{ task.assigned_to.first_name.0|default:task.assigned_to.username.0 }}</div>
+                        {{ task.assigned_to.username }}
+                    </div>
+                    <span><i class="fas fa-check-circle"></i> Completed</span>
+                </div>
+                
+                <div class="task-actions">
+                    <div style="display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px;">
+                        <form method="post" action="{% url 'update_task_status' project.id task.id %}" style="display: inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="status" value="in_progress">
+                            <button type="submit" class="btn-small btn-reopen">
+                                <i class="fas fa-undo"></i> Reopen
+                            </button>
+                        </form>
+                    </div>
+                    <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+                        <a href="{% url 'edit_task' project.id task.id %}" class="btn-small btn-warning">
+                            <i class="fas fa-edit"></i> Edit
+                        </a>
+                        <a href="{% url 'delete_task' project.id task.id %}" class="btn-small btn-danger">
+                            <i class="fas fa-trash"></i> Delete
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div style="text-align: center; padding: 40px 20px; color: #94a3b8;">
+                <i class="fas fa-trophy" style="font-size: 2rem; margin-bottom: 10px; display: block; color: #fbbf24;"></i>
+                <p>No completed tasks yet</p>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+
+
+    
+    
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,483 @@
+{% extends 'tasks/base.html' %}
+
+{% block title %}Delete Project - {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h3><i class="fas fa-tasks"></i> Project Manager</h3>
+        </div>
+        <div class="sidebar-content">
+            <a href="{% url 'dashboard' %}">
+                <i class="fas fa-home"></i> Dashboard
+            </a>
+            <a href="{% url 'create_project' %}" class="btn" style="width: 100%; margin: 15px 0;">
+                <i class="fas fa-plus"></i> New Project
+            </a>
+            
+            <h4 style="color: rgba(255,255,255,0.7); margin-bottom: 15px; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px;">Projects</h4>
+            
+            <hr style="border: 1px solid rgba(255,255,255,0.1); margin: 30px 0;">
+            <a href="{% url 'logout' %}">
+                <i class="fas fa-sign-out-alt"></i>
+                Logout
+            </a>
+        </div>
+    </div>
+    
+    <div class="content">
+        <div class="content-header">
+            <div>
+                <h1><i class="fas fa-exclamation-triangle text-danger"></i> Delete Project</h1>
+                <p style="color: #64748b; margin-top: 5px;">Confirm project deletion</p>
+            </div>
+        </div>
+        
+        <div class="delete-confirmation-container">
+            <div class="warning-header">
+                <i class="fas fa-exclamation-triangle"></i>
+                <h2>⚠️ Warning!</h2>
+            </div>
+            
+            <div class="warning-message">
+                <p>You are about to delete the project: <strong>{{ project.name }}</strong></p>
+                <p>This action will also delete all associated tasks and cannot be undone.</p>
+            </div>
+
+            <div class="project-details">
+                <h3>Project Details:</h3>
+                <div class="details-grid">
+                    <div class="detail-item">
+                        <span class="detail-label">Name:</span>
+                        <span class="detail-value">{{ project.name }}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Status:</span>
+                        <span class="detail-value">{{ project.get_status_display }}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Priority:</span>
+                        <span class="detail-value">{{ project.get_priority_display }}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Created:</span>
+                        <span class="detail-value">{{ project.created_at|date:"M d, Y" }}</span>
+                    </div>
+                    {% if project.due_date %}
+                        <div class="detail-item">
+                            <span class="detail-label">Due Date:</span>
+                            <span class="detail-value">{{ project.due_date|date:"M d, Y" }}</span>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="associated-tasks">
+                <h3>Associated Tasks:</h3>
+                {% with project.task_set.all as tasks %}
+                    {% if tasks %}
+                        <div class="task-list">
+                            {% for task in tasks %}
+                                <div class="task-item">
+                                    <i class="fas fa-tasks"></i>
+                                    <span>{{ task.title }} ({{ task.get_status_display }})</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="no-tasks">No tasks associated with this project.</p>
+                    {% endif %}
+                {% endwith %}
+            </div>
+
+            <form method="post" class="delete-form" id="deleteProjectForm">
+                {% csrf_token %}
+                <div class="form-actions">
+                    <a href="{% url 'dashboard' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Cancel
+                    </a>
+                    <button type="button" class="btn btn-danger" onclick="showDeleteConfirmation()">
+                        <i class="fas fa-trash"></i> Delete Project
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Custom Confirmation Modal -->
+<div id="deleteModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <i class="fas fa-exclamation-triangle"></i>
+            <h3>Final Confirmation</h3>
+        </div>
+        <div class="modal-body">
+            <p>Are you absolutely sure you want to delete the project <strong>"{{ project.name }}"</strong>?</p>
+            <p class="warning-text">This action will also delete all associated tasks and cannot be undone.</p>
+            <div class="task-count-warning">
+                <i class="fas fa-info-circle"></i>
+                <span>This project contains <strong>{{ project.task_set.count }}</strong> task(s) that will also be deleted.</span>
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" onclick="hideDeleteConfirmation()">
+                <i class="fas fa-times"></i> Cancel
+            </button>
+            <button type="button" class="btn btn-danger" onclick="confirmDelete()">
+                <i class="fas fa-trash"></i> Yes, Delete Project
+            </button>
+        </div>
+    </div>
+</div>
+
+<style>
+.delete-confirmation-container {
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    padding: 30px;
+    margin-top: 20px;
+    border: 2px solid #fecaca;
+}
+
+.warning-header {
+    text-align: center;
+    margin-bottom: 25px;
+    padding: 20px;
+    background: #fef2f2;
+    border-radius: 10px;
+    border: 1px solid #fecaca;
+}
+
+.warning-header i {
+    font-size: 3rem;
+    color: #ef4444;
+    margin-bottom: 15px;
+    display: block;
+}
+
+.warning-header h2 {
+    color: #dc2626;
+    margin: 0;
+    font-size: 1.5rem;
+}
+
+.warning-message {
+    background: #fef3c7;
+    border: 1px solid #fde68a;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 25px;
+}
+
+.warning-message p {
+    margin: 0 0 10px 0;
+    color: #92400e;
+    font-size: 0.95rem;
+}
+
+.warning-message p:last-child {
+    margin-bottom: 0;
+}
+
+.warning-message strong {
+    color: #dc2626;
+}
+
+.project-details,
+.associated-tasks {
+    margin-bottom: 25px;
+}
+
+.project-details h3,
+.associated-tasks h3 {
+    color: #374151;
+    font-size: 1.1rem;
+    margin-bottom: 15px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #e5e7eb;
+}
+
+.details-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+}
+
+.detail-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: #f9fafb;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+}
+
+.detail-label {
+    font-weight: 600;
+    color: #6b7280;
+    font-size: 0.9rem;
+}
+
+.detail-value {
+    color: #374151;
+    font-weight: 500;
+}
+
+.task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.task-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    background: #f3f4f6;
+    border-radius: 8px;
+    border: 1px solid #d1d5db;
+}
+
+.task-item i {
+    color: #6b7280;
+    font-size: 0.9rem;
+}
+
+.no-tasks {
+    color: #9ca3af;
+    font-style: italic;
+    text-align: center;
+    padding: 20px;
+    background: #f9fafb;
+    border-radius: 8px;
+    border: 1px dashed #d1d5db;
+}
+
+.delete-form {
+    margin-top: 30px;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 20px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.btn {
+    padding: 12px 24px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-secondary {
+    background: #6b7280;
+    color: white;
+}
+
+.btn-secondary:hover {
+    background: #4b5563;
+    transform: translateY(-1px);
+}
+
+.btn-danger {
+    background: #ef4444;
+    color: white;
+}
+
+.btn-danger:hover {
+    background: #dc2626;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(239, 68, 68, 0.3);
+}
+
+/* Modal Styles */
+.modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 1000;
+    backdrop-filter: blur(4px);
+    animation: fadeIn 0.3s ease;
+}
+
+.modal-content {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 20px 25px rgba(0, 0, 0, 0.15);
+    width: 90%;
+    max-width: 500px;
+    animation: slideIn 0.3s ease;
+}
+
+.modal-header {
+    background: #fef2f2;
+    border-radius: 15px 15px 0 0;
+    padding: 25px 30px;
+    text-align: center;
+    border-bottom: 1px solid #fecaca;
+}
+
+.modal-header i {
+    font-size: 3rem;
+    color: #ef4444;
+    margin-bottom: 15px;
+    display: block;
+}
+
+.modal-header h3 {
+    color: #dc2626;
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+.modal-body {
+    padding: 30px;
+    text-align: center;
+}
+
+.modal-body p {
+    margin: 0 0 15px 0;
+    color: #374151;
+    font-size: 1rem;
+    line-height: 1.6;
+}
+
+.modal-body .warning-text {
+    color: #dc2626;
+    font-weight: 500;
+    font-size: 0.9rem;
+}
+
+.task-count-warning {
+    background: #fef3c7;
+    border: 1px solid #fde68a;
+    border-radius: 8px;
+    padding: 15px;
+    margin-top: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #92400e;
+    font-size: 0.9rem;
+}
+
+.task-count-warning i {
+    color: #f59e0b;
+    font-size: 1.1rem;
+}
+
+.modal-actions {
+    padding: 0 30px 30px 30px;
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+}
+
+.modal-actions .btn {
+    min-width: 140px;
+    justify-content: center;
+}
+
+/* Animations */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -60%);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%);
+    }
+}
+
+@media (max-width: 768px) {
+    .details-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .form-actions {
+        flex-direction: column;
+        gap: 15px;
+        align-items: stretch;
+    }
+    
+    .btn {
+        justify-content: center;
+    }
+    
+    .modal-content {
+        width: 95%;
+        margin: 20px;
+    }
+    
+    .modal-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .modal-actions .btn {
+        min-width: auto;
+    }
+}
+</style>
+
+<script>
+function showDeleteConfirmation() {
+    document.getElementById('deleteModal').style.display = 'block';
+    document.body.style.overflow = 'hidden';
+}
+
+function hideDeleteConfirmation() {
+    document.getElementById('deleteModal').style.display = 'none';
+    document.body.style.overflow = 'auto';
+}
+
+function confirmDelete() {
+    // Submit the form
+    document.getElementById('deleteProjectForm').submit();
+}
+
+// Close modal when clicking outside
+document.getElementById('deleteModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        hideDeleteConfirmation();
+    }
+});
+
+// Close modal with Escape key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        hideDeleteConfirmation();
+    }
+});
+</script>
+{% endblock %}

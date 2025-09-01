@@ -1,0 +1,197 @@
+{% extends 'tasks/base.html' %}
+
+{% block title %}Create Project - Project Manager{% endblock %}
+
+{% block content %}
+<div class="form-container" style="max-width: 800px;">
+    <div style="text-align: center; margin-bottom: 30px;">
+        <i class="fas fa-folder-plus" style="font-size: 3rem; color: #667eea; margin-bottom: 15px;"></i>
+        <h2>Create New Project</h2>
+        <p style="color: #64748b;">Set up your project with detailed information and team assignments</p>
+    </div>
+    
+    <form method="post">
+        {% csrf_token %}
+        
+        <!-- Project Basic Info -->
+        <div style="background: #f8fafc; padding: 25px; border-radius: 12px; margin-bottom: 25px;">
+            <h3 style="color: #1e293b; margin-bottom: 20px; display: flex; align-items: center;">
+                <i class="fas fa-info-circle" style="margin-right: 10px; color: #667eea;"></i>
+                Basic Information
+            </h3>
+            
+            <div class="form-group">
+                <label for="name"><i class="fas fa-folder"></i> Project Name *</label>
+                <input type="text" id="name" name="name" placeholder="Enter project name" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="description"><i class="fas fa-align-left"></i> Description</label>
+                <textarea id="description" name="description" placeholder="Describe your project goals and objectives" rows="4"></textarea>
+            </div>
+        </div>
+        
+        <!-- Project Settings -->
+        <div style="background: #f8fafc; padding: 25px; border-radius: 12px; margin-bottom: 25px;">
+            <h3 style="color: #1e293b; margin-bottom: 20px; display: flex; align-items: center;">
+                <i class="fas fa-cog" style="margin-right: 10px; color: #667eea;"></i>
+                Project Settings
+            </h3>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div class="form-group">
+                    <label for="status"><i class="fas fa-flag"></i> Status</label>
+                    <select id="status" name="status">
+                        <option value="planning">Planning</option>
+                        <option value="active">Active</option>
+                        <option value="on_hold">On Hold</option>
+                        <option value="completed">Completed</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="priority"><i class="fas fa-exclamation-triangle"></i> Priority</label>
+                    <select id="priority" name="priority">
+                        <option value="low">Low</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="high">High</option>
+                        <option value="urgent">Urgent</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Timeline -->
+        <div style="background: #f8fafc; padding: 25px; border-radius: 12px; margin-bottom: 25px;">
+            <h3 style="color: #1e293b; margin-bottom: 20px; display: flex; align-items: center;">
+                <i class="fas fa-calendar" style="margin-right: 10px; color: #667eea;"></i>
+                Timeline
+            </h3>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div class="form-group">
+                    <label for="start_date"><i class="fas fa-play"></i> Start Date</label>
+                    <input type="date" id="start_date" name="start_date">
+                </div>
+                
+                <div class="form-group">
+                    <label for="due_date"><i class="fas fa-flag-checkered"></i> Due Date</label>
+                    <input type="date" id="due_date" name="due_date">
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tags and Team -->
+        <div style="background: #f8fafc; padding: 25px; border-radius: 12px; margin-bottom: 25px;">
+            <h3 style="color: #1e293b; margin-bottom: 20px; display: flex; align-items: center;">
+                <i class="fas fa-users" style="margin-right: 10px; color: #667eea;"></i>
+                Tags & Team
+            </h3>
+            
+            <div class="form-group">
+                <label for="tags"><i class="fas fa-tags"></i> Tags</label>
+                <input type="text" id="tags" name="tags" placeholder="web development, urgent, client-work (separate with commas)">
+                <small style="color: #64748b; font-size: 0.8rem;">Separate multiple tags with commas</small>
+            </div>
+            
+            <!-- <div class="form-group">
+                <label for="assignees"><i class="fas fa-user-friends"></i> Assignees</label>
+                <select id="assignees" name="assignees" multiple style="height: 120px;">
+                    {% for user in users %}
+                        <option value="{{ user.id }}">
+                            {{ user.username }}{% if user.first_name %} ({{ user.first_name }} {{ user.last_name }}){% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+                <small style="color: #64748b; font-size: 0.8rem;">Hold Ctrl/Cmd to select multiple team members</small>
+            </div> -->
+        
+            <div class="form-group">
+    <label for="assignees"><i class="fas fa-user-friends"></i> Assignees</label>
+    <select id="assignees" name="assignees" multiple style="height: 150px; font-size: 14px;">
+        {% for user in users %}
+            <option value="{{ user.id }}" style="padding: 8px;">
+                {{ user.first_name }} {{ user.last_name }}{% if not user.first_name %} ({{ user.username }}){% endif %}
+                {% if user.email %} - {{ user.email }}{% endif %}
+            </option>
+        {% endfor %}
+    </select>
+    <small style="color: #64748b; font-size: 0.8rem;">Hold Ctrl/Cmd to select multiple team members</small>
+</div>
+
+
+
+        
+        </div>
+        
+        <!-- List Options -->
+        <div style="background: #f8fafc; padding: 25px; border-radius: 12px; margin-bottom: 25px;">
+            <h3 style="color: #1e293b; margin-bottom: 20px; display: flex; align-items: center;">
+                <i class="fas fa-list" style="margin-right: 10px; color: #667eea;"></i>
+                List Options
+            </h3>
+            
+            <div class="form-group">
+                <label style="display: flex; align-items: center; cursor: pointer;">
+                    <input type="checkbox" id="add_at_top" name="add_at_top" style="margin-right: 10px; transform: scale(1.2);">
+                    <i class="fas fa-angle-double-up" style="margin-right: 8px; color: #667eea;"></i>
+                    Add at the top of the list
+                </label>
+                <small style="color: #64748b; font-size: 0.8rem; margin-left: 30px;">This project will appear at the top of your project list</small>
+            </div>
+        </div>
+        
+        <!-- Action Buttons -->
+        <div style="display: flex; gap: 15px; justify-content: center; padding-top: 20px;">
+            <button type="submit" class="btn" style="padding: 15px 30px; font-size: 1rem;">
+                <i class="fas fa-plus"></i> Create Project
+            </button>
+            <a href="{% url 'dashboard' %}" class="btn btn-secondary" style="padding: 15px 30px; font-size: 1rem;">
+                <i class="fas fa-times"></i> Cancel
+            </a>
+        </div>
+    </form>
+</div>
+
+<script>
+// Auto-set start date to today if not set
+document.addEventListener('DOMContentLoaded', function() {
+    const startDateInput = document.getElementById('start_date');
+    const dueDateInput = document.getElementById('due_date');
+    
+    // Set start date to today by default
+    const today = new Date().toISOString().split('T')[0];
+    startDateInput.value = today;
+    
+    // Ensure due date is not before start date
+    startDateInput.addEventListener('change', function() {
+        dueDateInput.min = this.value;
+    });
+});
+</script>
+
+<style>
+select[multiple] {
+    background: white;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 8px;
+}
+
+select[multiple] option {
+    padding: 8px;
+    margin: 2px 0;
+    border-radius: 4px;
+}
+
+select[multiple] option:checked {
+    background: #667eea;
+    color: white;
+}
+
+input[type="checkbox"] {
+    accent-color: #667eea;
+}
+</style>
+{% endblock %}

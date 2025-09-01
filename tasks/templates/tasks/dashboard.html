@@ -1,0 +1,201 @@
+{% extends 'tasks/base.html' %}
+
+{% block title %}Dashboard - Project Manager{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h3><i class="fas fa-tasks"></i> Project Manager</h3>
+        </div>
+        <div class="sidebar-content">
+            <a href="{% url 'create_project' %}" class="btn" style="width: 100%; margin-bottom: 20px;">
+                <i class="fas fa-plus"></i> New Project
+            </a>
+            
+            <h4 style="color: rgba(255,255,255,0.7); margin-bottom: 15px; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px;">Projects</h4>
+            
+            {% for project in projects %}
+                <a href="{% url 'project_tasks' project.id %}">
+                    <i class="fas fa-folder"></i>
+                    {{ project.name }}
+                    {% if project.add_at_top %}
+                        <i class="fas fa-star" style="color: #fbbf24; margin-left: auto;"></i>
+                    {% endif %}
+                </a>
+            {% empty %}
+                <p style="color: rgba(255,255,255,0.5); text-align: center; margin: 20px 0;">No projects yet</p>
+            {% endfor %}
+            
+            <hr style="border: 1px solid rgba(255,255,255,0.1); margin: 30px 0;">
+            
+            <!-- Fixed Logout Button -->
+            <form method="post" action="{% url 'logout' %}" style="display: inline; width: 100%;">
+                {% csrf_token %}
+                <button type="submit" style="background: none; border: none; color: rgba(255,255,255,0.8); padding: 15px 20px; cursor: pointer; width: 100%; text-align: left; display: flex; align-items: center; border-radius: 12px; margin: 5px 0; transition: all 0.3s ease; font-weight: 500;">
+                    <i class="fas fa-sign-out-alt" style="margin-right: 10px; width: 20px;"></i>
+                    Logout
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <div class="content">
+        <!-- Messages -->
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-success" style="background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; margin-bottom: 20px;">
+                    <i class="fas fa-check-circle"></i>
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+        
+        <div class="content-header">
+            <div>
+                <h1><i class="fas fa-home"></i> Dashboard</h1>
+                <p style="color: #64748b; margin-top: 5px;">Welcome back, <strong>{{ user.username }}</strong>!</p>
+            </div>
+        </div>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>Total Projects</h3>
+                <div class="number">{{ projects.count }}</div>
+            </div>
+            <div class="stat-card" style="border-left-color: #10b981;">
+                <h3>Active Projects</h3>
+                <div class="number">{{ projects|length }}</div>
+            </div>
+            <div class="stat-card" style="border-left-color: #f59e0b;">
+                <h3>This Month</h3>
+                <div class="number">{{ projects.count }}</div>
+            </div>
+        </div>
+        
+        {% if projects %}
+            <div class="project-grid">
+                {% for project in projects %}
+                    <div class="project-card">
+                        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 10px;">
+                            <h4>
+                                <a href="{% url 'project_tasks' project.id %}" style="text-decoration: none; color: inherit;">
+                                    <i class="fas fa-folder-open" style="color: #667eea; margin-right: 8px;"></i>
+                                    {{ project.name }}
+                                </a>
+                            </h4>
+                            {% if project.add_at_top %}
+                                <i class="fas fa-star" style="color: #fbbf24;" title="Pinned to top"></i>
+                            {% endif %}
+                        </div>
+                        
+                        <p>{{ project.description|default:"No description available"|truncatewords:20 }}</p>
+                        
+                        <!-- Simple Status Badge -->
+                        <div style="display: flex; gap: 10px; margin: 15px 0;">
+                            {% if project.add_at_top %}
+                                <span class="badge" style="background: #f59e0b;">
+                                    Featured
+                                </span>
+                            {% endif %}
+                            <span class="badge" style="background: #10b981;">
+                                Active
+                            </span>
+                        </div>
+                        
+                        <!-- Tags - Only if they exist -->
+                        {% if project.tags %}
+                            <div style="margin: 10px 0;">
+                                {% for tag in project.get_tags_list %}
+                                    <span style="background: #e2e8f0; color: #475569; padding: 2px 8px; border-radius: 12px; font-size: 0.7rem; margin-right: 5px;">
+                                        #{{ tag }}
+                                    </span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        
+                        <!-- Timeline - Only if dates exist -->
+                        {% if project.start_date or project.due_date %}
+                            <div style="font-size: 0.8rem; color: #64748b; margin: 10px 0;">
+                                {% if project.start_date %}
+                                    <i class="fas fa-play"></i> {{ project.start_date|date:"M d, Y" }}
+                                {% endif %}
+                                {% if project.due_date %}
+                                    <i class="fas fa-flag-checkered" style="margin-left: 10px;"></i> {{ project.due_date|date:"M d, Y" }}
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                        
+                        <!-- Assignees - Only if they exist -->
+                        {% if project.assignees.all %}
+                            <div style="display: flex; align-items: center; gap: 5px; margin: 10px 0;">
+                                <i class="fas fa-users" style="color: #64748b; font-size: 0.8rem;"></i>
+                                {% for assignee in project.assignees.all|slice:":3" %}
+                                    <div class="assignee-avatar" style="width: 20px; height: 20px; font-size: 0.6rem;">
+                                        {{ assignee.first_name.0|default:assignee.username.0 }}
+                                    </div>
+                                {% endfor %}
+                                {% if project.assignees.count > 3 %}
+                                    <span style="font-size: 0.7rem; color: #64748b;">+{{ project.assignees.count|add:"-3" }}</span>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                        
+                        <div class="project-meta">
+                            <span><i class="fas fa-calendar"></i> {{ project.created_at|date:"M d, Y" }}</span>
+                            <div style="display: flex; gap: 8px;">
+                                <a href="{% url 'project_tasks' project.id %}" class="btn" style="font-size: 0.8rem; padding: 6px 12px;">
+                                    <i class="fas fa-arrow-right"></i> View
+                                </a>
+                                <a href="{% url 'edit_project' project.id %}" class="btn btn-warning" style="font-size: 0.8rem; padding: 6px 12px;">
+                                    <i class="fas fa-edit"></i> Edit
+                                </a>
+                                <a href="{% url 'delete_project' project.id %}" class="btn btn-danger" style="font-size: 0.8rem; padding: 6px 12px;">
+                                    <i class="fas fa-trash"></i> Delete
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div style="text-align: center; margin-top: 60px;">
+                <i class="fas fa-folder-plus" style="font-size: 4rem; color: #cbd5e1; margin-bottom: 20px;"></i>
+                <h3 style="color: #64748b; margin-bottom: 15px;">No Projects Yet</h3>
+                <p style="color: #94a3b8; margin-bottom: 30px;">Get started by creating your first project</p>
+                <a href="{% url 'create_project' %}" class="btn btn-success">
+                    <i class="fas fa-plus"></i> Create Your First Project
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.badge {
+    color: white;
+    padding: 4px 8px;
+    border-radius: 12px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.alert-success {
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Logout button hover effect */
+form button:hover {
+    background: rgba(255, 255, 255, 0.1) !important;
+    color: white !important;
+    transform: translateX(5px);
+}
+</style>
+{% endblock %}
